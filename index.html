@@ -105,13 +105,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 
 <main class="wrap">
   <section class="pnl">
-    <div class="pnl-t"><span>オンゲキ-NET連携（ブックマークレット取り込み）</span></div>
+    <div class="pnl-t"><span>オンゲキ-NET連携（ランキング一括取得）</span></div>
     <div class="net-box col">
       <div class="btns" style="padding-bottom:8px;border-bottom:1px solid #f9a8d4;margin-bottom:4px">
         <button type="button" class="bs" id="bCopyBm" style="border-color:#e84393;color:#be185d">📋 ブックマークレットをコピー</button>
         <span id="bmMsg" style="font-size:.78rem;color:#be185d"></span>
       </div>
-      <div style="font-size:.82rem;color:#500724">オンゲキ-NETの「楽曲別ランキング」画面でブックマークレットを実行し、コピーしたJSONを貼り付けると、テクニカルスコアとプラチナスコア（☆）を自動でマージして取り込みます（既存曲は上書き更新、楽曲DBの定数・新曲枠・ジャケットも自動補完します）。</div>
+      <div style="font-size:.82rem;color:#500724">オンゲキ-NETの楽曲別ランキング一覧ページでブックマークレットを実行し、コピーしたJSONを貼り付けると、テクニカルスコアとプラチナスコア（☆）を自動でマージして取り込みます（既存曲は上書き更新、楽曲DBの定数・新曲枠・ジャケットも自動補完します）。</div>
       <textarea id="inNetJson" rows="3" placeholder='[{"title":"不可逆的運命ディストピア","diff":"EXPERT","score":992313,"lamp":"NONE","fb":false,"star":0}]'></textarea>
       <div class="btns">
         <button type="button" class="bp" id="bNetImp" style="width:auto;padding:9px 20px;font-size:.86rem">JSONを一括取り込み</button>
@@ -226,6 +226,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <span>登録済みの譜面（<span id="rCnt">0</span>件）</span>
       <div class="btns">
         <input type="text" id="inTblQ" placeholder="曲名で検索" style="width:180px;padding:6px 10px;font-size:.8rem"/>
+        <button type="button" class="bs" id="bSyncConst" style="border-color:#e84393;color:#be185d">最新の定数に更新</button>
         <button type="button" class="bw" id="bN2B">新曲枠 → BEST枠へ移行</button>
         <button type="button" class="bd" id="bClr">すべて削除</button>
       </div>
@@ -592,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ブックマークレットをコピー（ランキング一括取得版）
-  const BM_CODE = `javascript:(async()=>{if(window.__ogkRunning)return;if(!location.hostname.includes('ongeki-net'))return alert('オンゲキ-NETを開いた状態で実行してください');const forms=[...document.querySelectorAll('form[action*="Detail"],form[action*="detail"],form[action*="ranking/music"]')];if(!forms.length)return alert('楽曲別ランキングの一覧ページを開いた状態で実行してください');window.__ogkRunning=true;const urlDiff=new URLSearchParams(location.search).get('diff');const diffMap={'0':'BASIC','1':'ADVANCED','2':'EXPERT','3':'MASTER','4':'LUNATIC'};const defaultDiff=diffMap[urlDiff]||'MASTER';let stop=false;const results=[];const ui=document.createElement('div');ui.style='position:fixed;top:14px;left:14px;right:14px;max-width:440px;margin:auto;background:#2d1424;color:#fff;padding:16px;border-radius:12px;z-index:999999;box-shadow:0 12px 30px rgba(0,0,0,.6);font-family:sans-serif;border:2px solid #e84393';ui.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:14px;color:#f9a8d4">オンゲキ-NET ランキング一括取得</strong><button id="o_cls" style="background:none;border:none;color:#cbd5e1;font-size:16px;cursor:pointer">✕</button></div><div id="o_st" style="font-size:12.5px;margin-bottom:8px">準備中...</div><div style="background:#4a1d38;height:8px;border-radius:4px;overflow:hidden;margin-bottom:10px"><div id="o_bar" style="width:0%;height:100%;background:#e84393;transition:width .2s"></div></div><div style="display:flex;gap:8px"><button id="o_stop" style="flex:1;background:#ef4444;color:#fff;border:none;padding:8px;border-radius:7px;cursor:pointer;font-weight:bold;font-size:12px">停止してここまでの結果を出力</button><button id="o_copy" style="display:none;flex:1;background:#e84393;color:#fff;border:none;padding:8px;border-radius:7px;cursor:pointer;font-weight:bold;font-size:13px">📋 結果をコピー</button></div><textarea id="o_out" readonly style="display:none;width:100%;height:110px;margin-top:10px;background:#1a0a14;color:#f9a8d4;border:1px solid #831843;border-radius:6px;padding:6px;font-size:11px"></textarea>';document.body.appendChild(ui);document.getElementById('o_cls').onclick=()=>{stop=true;ui.remove();window.__ogkRunning=false};document.getElementById('o_stop').onclick=()=>{stop=true};const stEl=document.getElementById('o_st'),barEl=document.getElementById('o_bar'),parser=new DOMParser();for(let i=0;i<forms.length;i++){if(stop)break;const f=forms[i];const formTitle=f.querySelector('.music_label,.music_title,.f_14')?.textContent.trim()||'';const dVal=f.querySelector('input[name="diff"]')?.value;const formDiff=diffMap[dVal]||defaultDiff;const method=(f.method||'GET').toUpperCase();let url=f.action;const params=new URLSearchParams(new FormData(f));stEl.textContent='取得中 ('+(i+1)+'/'+forms.length+'曲): '+formTitle+' [発見:'+results.length+'曲]';barEl.style.width=Math.round(((i+1)/forms.length)*100)+'%';try{let res;if(method==='POST'){res=await fetch(url,{method:'POST',body:params,credentials:'same-origin'})}else{const sep=url.includes('?')?'&':'?';res=await fetch(url+sep+params.toString(),{credentials:'same-origin'})}const html=await res.text(),doc=parser.parseFromString(html,'text/html');const title=doc.querySelector('.music_label')?.textContent.trim()||formTitle;const imgs=[...doc.querySelectorAll('img')].map(x=>(x.getAttribute('src')||'').toLowerCase());let diff=formDiff;if(imgs.some(s=>s.includes('diff_lunatic')))diff='LUNATIC';else if(imgs.some(s=>s.includes('diff_master')))diff='MASTER';else if(imgs.some(s=>s.includes('diff_expert')))diff='EXPERT';else if(imgs.some(s=>s.includes('diff_advanced')))diff='ADVANCED';else if(imgs.some(s=>s.includes('diff_basic')))diff='BASIC';const psEl=doc.querySelector('.platinum_score_text_block');if(psEl){const m=psEl.textContent.replace(/,/g,'').match(/(\\d+)\\s*\\/\\s*(\\d+)/);if(m&&+m[2]>0){const ps=+m[1],max=+m[2],pct=(ps/max)*100;const star=pct>=98?5:pct>=97?4:pct>=96?3:pct>=95?2:pct>=94?1:0;results.push({title,diff,ps,psMax:max,star})}}else{const scEl=doc.querySelector('.border_block .f_18.f_b,.t_r.f_18.f_b');const sc=scEl?parseInt(scEl.textContent.replace(/[^0-9]/g,''),10)||0:0;if(sc>0){const lamp=imgs.some(s=>s.includes('allbreak_plus')||s.includes('ab_plus'))?'ABP':imgs.some(s=>s.includes('allbreak')||s.includes('_ab.'))?'AB':imgs.some(s=>s.includes('fullcombo')||s.includes('_fc.'))?'FC':'NONE';const fb=imgs.some(s=>s.includes('fullbell')||s.includes('_fb.'));results.push({title,diff,score:sc,lamp,fb,star:0})}}}catch(e){}await new Promise(r=>setTimeout(r,450))}window.__ogkRunning=false;stEl.textContent='完了！'+results.length+' 曲を取得しました。下のボタンでコピーしてください。';document.getElementById('o_stop').style.display='none';const out=document.getElementById('o_out'),cpBtn=document.getElementById('o_copy');out.style.display='block';cpBtn.style.display='block';out.value=JSON.stringify(results);out.focus();out.select();if(out.setSelectionRange)out.setSelectionRange(0,out.value.length);cpBtn.onclick=async()=>{out.focus();out.select();if(out.setSelectionRange)out.setSelectionRange(0,out.value.length);try{await navigator.clipboard.writeText(out.value);cpBtn.textContent='✅ コピー完了！ジェネレーターへ貼付'}catch(e){document.execCommand('copy');cpBtn.textContent='✅ コピー完了！'}}})();`;
+  const BM_CODE = `javascript:(async()=>{if(window.__ogkRunning)return;if(!location.hostname.includes('ongeki-net'))return alert('オンゲキ-NETを開いた状態で実行してください');const forms=[...document.querySelectorAll('form[action*="Detail"],form[action*="detail"],form[action*="ranking/music"]')];if(!forms.length)return alert('楽曲別ランキングの一覧ページを開いた状態で実行してください');window.__ogkRunning=true;const urlDiff=new URLSearchParams(location.search).get('diff');const diffMap={'0':'BASIC','1':'ADVANCED','2':'EXPERT','3':'MASTER','4':'LUNATIC'};const defaultDiff=diffMap[urlDiff]||'MASTER';let stop=false;const results=[];const ui=document.createElement('div');ui.style='position:fixed;top:14px;left:14px;right:14px;max-width:440px;margin:auto;background:#2d1424;color:#fff;padding:16px;border-radius:12px;z-index:999999;box-shadow:0 12px 30px rgba(0,0,0,.6);font-family:sans-serif;border:2px solid #e84393';ui.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:14px;color:#f9a8d4">オンゲキ-NET ランキング一括取得</strong><button id="o_cls" style="background:none;border:none;color:#cbd5e1;font-size:16px;cursor:pointer">✕</button></div><div id="o_st" style="font-size:12.5px;margin-bottom:8px">準備中...</div><div style="background:#4a1d38;height:8px;border-radius:4px;overflow:hidden;margin-bottom:10px"><div id="o_bar" style="width:0%;height:100%;background:#e84393;transition:width .2s"></div></div><div style="display:flex;gap:8px"><button id="o_stop" style="flex:1;background:#ef4444;color:#fff;border:none;padding:8px;border-radius:7px;cursor:pointer;font-weight:bold;font-size:12px">停止してここまでの結果を出力</button><button id="o_copy" style="display:none;flex:1;background:#e84393;color:#fff;border:none;padding:8px;border-radius:7px;cursor:pointer;font-weight:bold;font-size:13px">📋 結果をコピー</button></div><textarea id="o_out" readonly style="display:none;width:100%;height:110px;margin-top:10px;background:#1a0a14;color:#f9a8d4;border:1px solid #831843;border-radius:6px;padding:6px;font-size:11px"></textarea>';document.body.appendChild(ui);document.getElementById('o_cls').onclick=()=>{stop=true;ui.remove();window.__ogkRunning=false};document.getElementById('o_stop').onclick=()=>{stop=true};const stEl=document.getElementById('o_st'),barEl=document.getElementById('o_bar'),parser=new DOMParser();for(let i=0;i<forms.length;i++){if(stop)break;const f=forms[i];const formTitle=f.querySelector('.music_label,.music_title,.f_14')?.textContent.trim()||'';const dVal=f.querySelector('input[name="diff"]')?.value;const formDiff=diffMap[dVal]||defaultDiff;const method=(f.method||'GET').toUpperCase();let url=f.action;const params=new URLSearchParams(new FormData(f));stEl.textContent='取得中 ('+(i+1)+'/'+forms.length+'曲): '+formTitle+' [発見:'+results.length+'曲]';barEl.style.width=Math.round(((i+1)/forms.length)*100)+'%';try{let res;if(method==='POST'){res=await fetch(url,{method:'POST',body:params,credentials:'same-origin'})}else{const sep=url.includes('?')?'&':'?';res=await fetch(url+sep+params.toString(),{credentials:'same-origin'})}const html=await res.text(),doc=parser.parseFromString(html,'text/html');const title=doc.querySelector('.music_label')?.textContent.trim()||formTitle;const imgs=[...doc.querySelectorAll('img')].map(x=>(x.getAttribute('src')||'').toLowerCase());let diff=formDiff;if(imgs.some(s=>s.includes('diff_lunatic')))diff='LUNATIC';else if(imgs.some(s=>s.includes('diff_master')))diff='MASTER';else if(imgs.some(s=>s.includes('diff_expert')))diff='EXPERT';else if(imgs.some(s=>s.includes('diff_advanced')))diff='ADVANCED';else if(imgs.some(s=>s.includes('diff_basic')))diff='BASIC';const psEl=doc.querySelector('.platinum_score_text_block');if(psEl){const m=psEl.textContent.replace(/,/g,'').match(/(\\d+)\\s*\\/\\s*(\d+)/);if(m&&+m[2]>0){const ps=+m[1],max=+m[2],pct=(ps/max)*100;const star=pct>=98?5:pct>=97?4:pct>=96?3:pct>=95?2:pct>=94?1:0;results.push({title,diff,ps,psMax:max,star})}}else{const scEl=doc.querySelector('.border_block .f_18.f_b,.t_r.f_18.f_b');const sc=scEl?parseInt(scEl.textContent.replace(/[^0-9]/g,''),10)||0:0;if(sc>0){const lamp=imgs.some(s=>s.includes('allbreak_plus')||s.includes('ab_plus'))?'ABP':imgs.some(s=>s.includes('allbreak')||s.includes('_ab.'))?'AB':imgs.some(s=>s.includes('fullcombo')||s.includes('_fc.'))?'FC':'NONE';const fb=imgs.some(s=>s.includes('fullbell')||s.includes('_fb.'));results.push({title,diff,score:sc,lamp,fb,star:0})}}}catch(e){}await new Promise(r=>setTimeout(r,450))}window.__ogkRunning=false;stEl.textContent='完了！'+results.length+' 曲を取得しました。下のボタンでコピーしてください。';document.getElementById('o_stop').style.display='none';const out=document.getElementById('o_out'),cpBtn=document.getElementById('o_copy');out.style.display='block';cpBtn.style.display='block';out.value=JSON.stringify(results);out.focus();out.select();if(out.setSelectionRange)out.setSelectionRange(0,out.value.length);cpBtn.onclick=async()=>{out.focus();out.select();if(out.setSelectionRange)out.setSelectionRange(0,out.value.length);try{await navigator.clipboard.writeText(out.value);cpBtn.textContent='✅ コピー完了！ジェネレーターへ貼付'}catch(e){document.execCommand('copy');cpBtn.textContent='✅ コピー完了！'}}})();`;
 
   $('bCopyBm').onclick = async () => {
     try {
@@ -728,6 +729,40 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (dl) { pushH(); st.songs = st.songs.filter(s => s.id !== dl); if (edId === dl) rst(); render(); }
   };
   $('inTblQ').oninput = render;
+  $('bSyncConst').onclick = async () => {
+    const btn = $('bSyncConst');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '更新中...';
+    try {
+      await loadDB();
+      let updated = 0;
+      const missing = [];
+      st.songs = st.songs.map(s => {
+        const info = dbMap.get(norm(s.title));
+        if (info?.ch[s.diff] !== undefined) {
+          updated++;
+          return {
+            ...s,
+            const: info.ch[s.diff],
+            isNew: !!info.isNew,
+            jacket: s.jacket || info.img || ''
+          };
+        }
+        missing.push(`${s.title} (${s.diff})`);
+        return s;
+      });
+      render();
+      if (missing.length) {
+        alert(`${updated}件の定数を更新しました。\nDBで見つからなかった曲（${missing.length}件）:\n${missing.slice(0, 10).join('\n')}${missing.length > 10 ? '\n…他' : ''}`);
+      } else {
+        alert(`全${updated}件を最新の定数に更新しました！`);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  };
   $('bN2B').onclick = () => { if (!st.songs.some(s => s.isNew)) return alert('新曲枠の曲はありません。'); if (confirm('新曲枠の曲をすべてBEST枠へ移行しますか？')) { pushH(); st.songs = st.songs.map(s => ({ ...s, isNew: false })); render(); } };
   $('bClr').onclick = () => { if (st.songs.length && confirm('すべて削除しますか？')) { pushH(); st.songs = []; rst(); render(); } };
   $('uTop').onclick = () => { if (!hist.length) return; st = JSON.parse(hist.pop()); $('inP').value = st.playerName || ''; $('selTheme').value = st.theme || 'pink'; rst(); render(); $('uTop').disabled = !hist.length; };
