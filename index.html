@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>オンゲキ レート対象曲 画像ジェネレーター</title>
+<meta name="theme-color" content="#e84393"/>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@700;800;900&family=Oswald:wght@700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --accent:#e84393;
+  --accent-dark:#b8256a;
+  --bas:#2ecc71;
+  --adv:#f39c12;
+  --exp:#e74c3c;
+  --mas:#9b59b6;
+  --lun:#e84393;
+  --bg:#f8f4f7;
+  --card:#ffffff;
+  --line:#e5d8e0;
+  --text:#251a20;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:700 1rem/1.5 'M PLUS 1p',sans-serif;background:var(--bg);color:var(--text);padding-bottom:48px;overflow-x:hidden}
+.hd{background:linear-gradient(135deg,#2d1424,#e84393);color:#fff;padding:14px 18px;box-shadow:0 2px 10px rgba(0,0,0,.15);position:sticky;top:0;z-index:900}
+.hd-in,.wrap{max-width:1100px;margin:0 auto}
+.hd-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.b-db{padding:3px 9px;border-radius:6px;font-size:.72rem;font-weight:800;background:rgba(255,255,255,.2);color:#fff}
+.b-db.ok{background:#27ae60}
+.b-db.err{background:#c0392b}
+.wrap{margin:16px auto;padding:0 12px;display:flex;flex-direction:column;gap:16px}
+.pnl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.pnl-t{font-size:1rem;font-weight:900;color:#2d1424;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #f0e4eb;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.col{display:flex;flex-direction:column;gap:12px}
+.fg{display:flex;flex-direction:column;gap:6px;position:relative}
+.lbl{font-size:.82rem;color:#4a3340}
+input[type="text"],input[type="number"],select{width:100%;padding:9px 12px;border:1px solid #d4c3cd;border-radius:8px;font:700 .95rem inherit;background:#fff}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,67,147,.16)}
+.ac{position:absolute;top:100%;left:0;right:0;z-index:999;background:#fff;border:1.5px solid var(--accent);border-radius:8px;margin-top:4px;max-height:260px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.16);display:none}
+.ac-i{padding:8px 10px;border-bottom:1px solid #f2e8ee;cursor:pointer;display:flex;align-items:center;gap:10px}
+.ac-i:hover{background:#fdf0f6}
+.ac-th{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#2b2e2c;flex-shrink:0}
+.ac-tt{font-size:.85rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.ac-c,.bm{padding:2px 6px;border-radius:4px;color:#fff;font-size:.7rem;font-weight:800;display:inline-block}
+.ac-c{margin:2px 4px 0 0}
+.b-new{background:#e67e22;color:#fff;font-size:.64rem;font-weight:900;padding:1px 5px;border-radius:4px;flex-shrink:0}
+.th-sm{width:50px;height:50px;border-radius:6px;object-fit:cover;border:1px solid #d4c3cd;display:none;background:#2b2e2c}
+.btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cb{padding:7px 11px;border-radius:7px;border:1.5px solid #d8c8d1;background:#faf7f9;color:#4a3340;font-size:.78rem;font-weight:800;cursor:pointer}
+.cb[data-d="BASIC"].on{background:var(--bas);border-color:var(--bas);color:#fff}
+.cb[data-d="ADVANCED"].on{background:var(--adv);border-color:var(--adv);color:#fff}
+.cb[data-d="EXPERT"].on{background:var(--exp);border-color:var(--exp);color:#fff}
+.cb[data-d="MASTER"].on{background:var(--mas);border-color:var(--mas);color:#fff}
+.cb[data-d="LUNATIC"].on{background:var(--lun);border-color:var(--lun);color:#fff}
+.cb[data-l].on,.cb[data-st].on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cb[data-l="AB"].on{background:linear-gradient(135deg,#f39c12,#e67e22);border-color:#d35400;color:#fff}
+.cb[data-l="ABP"].on{background:linear-gradient(135deg,#ff4757,#ffa502,#2ed573,#1e90ff);border-color:#1e272e;color:#fff}
+.adj{padding:5px 8px;font-size:.75rem;font-weight:800;border:1px solid #d4c3cd;background:#f7f1f4;color:#3d2834;border-radius:6px;cursor:pointer}
+.adj.pre{background:#eef5ff;border-color:#bcd3f5;color:#1e4b8f}
+.chk{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fcf5f9;border:1px solid #edd9e5;border-radius:8px;cursor:pointer;font-size:.84rem}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.cbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#2d1424;color:#fff;padding:10px 14px;border-radius:8px}
+.cval{font:700 1.25rem 'Oswald',sans-serif;color:#ffeaa7}
+.bp{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:9px;font-size:.98rem;font-weight:800;cursor:pointer}
+.bp:hover{background:var(--accent-dark)}
+.bs,.bw,.bd{padding:7px 12px;border-radius:7px;font-size:.78rem;font-weight:800;cursor:pointer}
+.bs{background:#fff;color:#3d2834;border:1px solid #d4c3cd}
+.bs:disabled{opacity:.45;cursor:not-allowed}
+.bw{background:#fff8eb;color:#b45309;border:1px solid #fcd34d}
+.bd{background:#fff5f5;color:#c0392b;border:1px solid #f5c6cb}
+.bpng{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 24px;font-size:.95rem;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(232,67,147,.28)}
+.bpng.ps{background:#2563eb;box-shadow:0 4px 12px rgba(37,99,235,.28)}
+.bpng:disabled{opacity:.55;cursor:not-allowed}
+#mod{display:none;margin-top:10px;padding:12px;background:#fdf2f8;border:2px solid var(--accent);border-radius:10px;text-align:center;width:100%}
+#mod img{max-width:100%;border:1px solid #ccc;border-radius:6px;margin-top:8px}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.sum-box{background:#fcf5f9;border:1px solid #edd9e5;border-radius:8px;padding:8px 10px;text-align:center}
+.sum-lbl{font-size:.72rem;color:#6e4f60}
+.sum-val{font:700 1.25rem 'Oswald',sans-serif;color:#2d1424}
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+.tbl th{text-align:left;padding:8px 10px;background:#f7edf3;color:#3d2834;font-weight:800;border-bottom:2px solid #e5d2dd}
+.tbl td{padding:7px 10px;border-bottom:1px solid #f0e4eb}
+.bg-BASIC{background:var(--bas)}.bg-ADVANCED{background:var(--adv)}.bg-EXPERT{background:var(--exp)}.bg-MASTER{background:var(--mas)}.bg-LUNATIC{background:var(--lun)}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="hd-in">
+    <div>
+      <div style="font-size:1.1rem;font-weight:900">オンゲキ レート対象曲 画像ジェネレーター</div>
+      <div style="font-size:.75rem;color:#ffd6e9">BEST枠（50曲）＋ NEW枠（10曲） / プラチナスコア枠（50曲） JPEG出力</div>
+    </div>
+    <div class="btns">
+      <span class="b-db" id="dbB">楽曲DB読込中...</span>
+      <button type="button" class="bs" id="uTop" disabled>↩ 元に戻す</button>
+      <button type="button" class="bs" id="bExp">JSON保存</button>
+      <button type="button" class="bs" id="bImp">JSON読込</button>
+      <input type="file" id="jFile" accept=".json" hidden/>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="pnl">
+    <div class="pnl-t">
+      <span id="fTtl">譜面を登録・更新</span>
+      <button type="button" class="bs" id="bRst" style="display:none">新規登録に戻す</button>
+    </div>
+    <div class="grid">
+      <div class="col">
+        <div class="fg">
+          <label class="lbl">楽曲名（入力で候補から定数・新曲枠・ジャケット自動入力） *</label>
+          <input type="text" id="inT" autocomplete="off" placeholder="例: 曲名を入力"/>
+          <div class="ac" id="ac"></div>
+        </div>
+        <div class="fg">
+          <label class="lbl">難易度</label>
+          <div class="btns" id="dGrp"></div>
+        </div>
+        <div class="fg">
+          <label class="lbl">譜面定数 (1.0 〜 16.0)</label>
+          <div style="display:flex;gap:6px">
+            <input type="number" id="inC" step="0.1" min="1" max="16" value="14.5"/>
+            <button type="button" class="adj" data-cd="-0.1">-0.1</button>
+            <button type="button" class="adj" data-cd="0.1">+0.1</button>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="inN"/><span>新曲枠（NEW枠・上位10曲）の対象にする</span></label>
+      </div>
+      <div class="col">
+        <div class="fg">
+          <label class="lbl">テクニカルスコア (0 〜 1,010,000)</label>
+          <input type="number" id="inS" min="0" max="1010000" value="1007500"/>
+          <div class="btns" id="sAdj"></div>
+          <div class="btns" id="sPre"></div>
+        </div>
+        <div class="fg">
+          <label class="lbl">ランプ</label>
+          <div class="btns" id="lGrp"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="inFb"/><span>FULL BELL（FB +0.050）</span></label>
+        <div class="fg">
+          <label class="lbl">プラチナスコア（☆0〜☆5）</label>
+          <div class="btns" id="stGrp"></div>
+        </div>
+        <div class="fg">
+          <label class="lbl">ジャケット画像（任意・手動設定）</label>
+          <div style="display:flex;align-items:center;gap:10px">
+            <img id="jTh" class="th-sm" src="" alt=""/>
+            <input type="file" id="inJ" accept="image/*" style="font-size:.8rem"/>
+            <button type="button" class="bs" id="bClrJ">クリア</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col" style="margin-top:14px">
+      <div class="cbox">
+        <div>
+          <div style="font-size:.76rem;color:#ffd6e9">単曲 TSレート / PSレート</div>
+          <div style="font-size:.75rem;color:#f7d6e6" id="lHnt"></div>
+        </div>
+        <div class="cval" id="lRt"></div>
+      </div>
+      <button type="button" class="bp" id="bSav">この譜面を登録する</button>
+    </div>
+  </section>
+
+  <section class="pnl">
+    <div class="pnl-t"><span>集計・画像出力（JPEG）</span></div>
+    <div class="grid" style="align-items:end">
+      <div class="fg">
+        <label class="lbl">PLAYER NAME</label>
+        <input type="text" id="inP" placeholder="未設定" maxlength="20"/>
+      </div>
+      <div class="fg">
+        <label class="lbl">画像背景テーマ</label>
+        <select id="selTheme">
+          <option value="pink">🌸 オンゲキピンク</option>
+          <option value="dark">🌙 ダークネイビー</option>
+          <option value="blue">💎 クリアブルー</option>
+          <option value="gold">👑 ゴールド</option>
+        </select>
+      </div>
+    </div>
+    <div class="sum-grid">
+      <div class="sum-box"><div class="sum-lbl">TOTAL RATING</div><div class="sum-val" id="vTot">0.000</div></div>
+      <div class="sum-box"><div class="sum-lbl">BEST (50曲平均)</div><div class="sum-val" id="vB">0.000</div></div>
+      <div class="sum-box"><div class="sum-lbl">NEW (10曲平均)</div><div class="sum-val" id="vN">0.000</div></div>
+      <div class="sum-box"><div class="sum-lbl">PS (50曲平均)</div><div class="sum-val" id="vPs">0.000</div></div>
+    </div>
+    <div class="btns" style="justify-content:center;margin-top:16px">
+      <button type="button" class="bpng" id="bPngBest">べ枠（BEST50＋NEW10）をJPEG保存</button>
+      <button type="button" class="bpng ps" id="bPngPs">プラチナスコア枠（50曲）をJPEG保存</button>
+    </div>
+    <div id="mod">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:.86rem;color:#2d1424">画像を生成しました（長押し・右クリックで保存できます）</strong>
+        <button type="button" class="bs" id="bClsM">閉じる</button>
+      </div>
+      <img id="iPrv" src="" alt=""/>
+    </div>
+  </section>
+
+  <section class="pnl">
+    <div class="pnl-t">
+      <span>登録済みの譜面（<span id="rCnt">0</span>件）</span>
+      <div class="btns">
+        <input type="text" id="inTblQ" placeholder="曲名で検索" style="width:180px;padding:6px 10px;font-size:.8rem"/>
+        <button type="button" class="bw" id="bN2B">新曲枠 → BEST枠へ移行</button>
+        <button type="button" class="bd" id="bClr">すべて削除</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead>
+          <tr><th>枠</th><th>楽曲名</th><th>難易度</th><th>定数</th><th>スコア</th><th>ランプ/FB</th><th>TSレート</th><th>☆</th><th>PSレート</th><th>操作</th></tr>
+        </thead>
+        <tbody id="rBd"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const KEY = 'ongeki_rating_v1';
+  const DIFFS = ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'LUNATIC'];
+  const DBG = { BASIC:'#2ecc71', ADVANCED:'#f39c12', EXPERT:'#e74c3c', MASTER:'#8e44ad', LUNATIC:'#e84393' };
+  const DMAP = { bas:'BASIC', basic:'BASIC', adv:'ADVANCED', advanced:'ADVANCED', exp:'EXPERT', expert:'EXPERT', mas:'MASTER', master:'MASTER', lun:'LUNATIC', lunatic:'LUNATIC', 0:'BASIC', 1:'ADVANCED', 2:'EXPERT', 3:'MASTER', 4:'LUNATIC' };
+  const RBW = ['#ff2a5f', '#ff7b00', '#eab308', '#10b981', '#0ea5e9', '#9333ea'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const norm = s => String(s || '').toLowerCase().replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[’'“”"・･\-‐‑–—―〜~：:！!？?（）()［］\[\]\s]/g, '');
+
+  $('dGrp').innerHTML = DIFFS.map(d => `<button type="button" class="cb${d==='MASTER'?' on':''}" data-d="${d}">${d}</button>`).join('');
+  $('lGrp').innerHTML = [['NONE','なし'],['FC','FC (+0.10)'],['AB','AB (+0.30)'],['ABP','AB+ (+0.35)']].map(([k,v],i) => `<button type="button" class="cb${!i?' on':''}" data-l="${k}">${v}</button>`).join('');
+  $('stGrp').innerHTML = [0,1,2,3,4,5].map(n => `<button type="button" class="cb${!n?' on':''}" data-st="${n}">☆${n}</button>`).join('');
+  $('sAdj').innerHTML = [-1000,-100,-10,10,100,1000].map(n => `<button type="button" class="adj" data-sd="${n}">${n>0?'+'+n:n}</button>`).join('');
+  $('sPre').innerHTML = [['理論値',1010000],['SSS+',1007500],['SSS',1000000],['SS+',990000],['SS',970000],['AAA',940000]].map(([l,v]) => `<button type="button" class="adj pre" data-ss="${v}">${l}</button>`).join('');
+
+  let db = [], dbMap = new Map(), sel = null, edId = null;
+  let diff = 'MASTER', lamp = 'NONE', star = 0, jkt = '', hist = [];
+  let lastAll = [], lastBest = [], lastNews = [], lastPs = [];
+  let st = { playerName: '', theme: 'pink', songs: [] };
+  const imgCache = new Map();
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  const pushH = () => { hist.push(JSON.stringify(st)); if (hist.length > 5) hist.shift(); $('uTop').disabled = !hist.length; };
+  const setTh = s => { const e = $('jTh'); if (!s) { e.style.display = 'none'; e.src = ''; return; } e.src = s; e.style.display = 'block'; };
+
+  function calc(c, s, lmp = 'NONE', isFb = false) {
+    c = +c || 0;
+    s = Math.max(0, Math.min(1010000, +s || 0));
+    if (s < 800000) return 0;
+    let b;
+    if (s >= 1007500) b = 2.0 + Math.floor((s - 1007500) / 500) * 0.05;
+    else if (s >= 1000000) b = 1.5 + Math.floor((s - 1000000) / 150) * 0.01;
+    else if (s >= 970000) b = Math.floor((s - 970000) / 200) * 0.01;
+    else if (s >= 940000) b = -1.5 + ((s - 940000) / 175) * 0.01;
+    else b = -4.0 + ((s - 800000) / 140000) * 2.5;
+    if (lmp === 'ABP' || s === 1010000) b += 0.35;
+    else if (lmp === 'AB') b += 0.30;
+    else if (lmp === 'FC') b += 0.10;
+    if (isFb) b += 0.05;
+    return Math.max(0, Math.floor((c + b) * 1000 + 1e-6) / 1000);
+  }
+
+  function calcPsRate(c, stNum) {
+    c = +c || 0;
+    stNum = Math.max(0, Math.min(5, parseInt(stNum, 10) || 0));
+    if (stNum === 0) return 0;
+    return Math.floor(((stNum * c * c) / 1000) * 1000 + 1e-6) / 1000;
+  }
+
+  function rank(s) {
+    for (const [m, l, c] of [[1007500,'SSS+','#fffa65'],[1000000,'SSS','#ffd32a'],[990000,'SS+','#ff9f43'],[970000,'SS','#ff9f43'],[940000,'AAA','#54a0ff'],[900000,'AA','#54a0ff'],[850000,'A','#54a0ff']]) {
+      if (s >= m) return { l, c };
+    }
+    return { l: 'BBB', c: '#c8d6e5' };
+  }
+
+  function live() {
+    const c = +$('inC').value || 0, s = +$('inS').value || 0, isFb = $('inFb').checked;
+    const rt = calc(c, s, lamp, isFb), ps = calcPsRate(c, star), rk = rank(s);
+    $('lRt').textContent = `TS ${rt.toFixed(3)} / PS ${ps.toFixed(3)}`;
+    $('lHnt').textContent = `${s.toLocaleString()} (${rk.l}) | 定数 ${c.toFixed(1)} | ${lamp}${isFb?' + FB':''} | ☆${star}`;
+  }
+
+  const setD = d => { diff = d; document.querySelectorAll('#dGrp .cb').forEach(b => b.classList.toggle('on', b.dataset.d === d)); if (sel?.ch[d] !== undefined) { $('inC').value = sel.ch[d].toFixed(1); live(); } };
+  const setL = l => { lamp = l; document.querySelectorAll('#lGrp .cb').forEach(b => b.classList.toggle('on', b.dataset.l === l)); live(); };
+  const setSt = n => { star = +n || 0; document.querySelectorAll('#stGrp .cb').forEach(b => b.classList.toggle('on', +b.dataset.st === star)); live(); };
+
+  function rst() {
+    edId = sel = null;
+    $('inT').value = ''; $('inC').value = '14.5'; $('inS').value = '1007500';
+    $('inN').checked = false; $('inFb').checked = false; $('inJ').value = ''; jkt = ''; setTh('');
+    setD('MASTER'); setL('NONE'); setSt(0);
+    $('fTtl').textContent = '譜面を登録・更新'; $('bSav').textContent = 'この譜面を登録する'; $('bRst').style.display = 'none';
+    live();
+  }
+
+  function startEdit(t) {
+    if (!t) return;
+    edId = t.id; $('inT').value = t.title; $('inC').value = Number(t.const).toFixed(1); $('inS').value = t.score;
+    $('inN').checked = !!t.isNew; $('inFb').checked = !!t.fb;
+    jkt = t.jacket || dbMap.get(norm(t.title))?.img || ''; setTh(jkt);
+    setD(t.diff); setL(t.lamp || 'NONE'); setSt(t.star || 0);
+    $('fTtl').textContent = `編集中：${t.title}`; $('bSav').textContent = '変更を更新する'; $('bRst').style.display = 'inline-block';
+    live(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function toData(url) {
+    if (!url || url.startsWith('data:')) return url || '';
+    if (typeof imgCache.get(url) === 'string') return imgCache.get(url);
+    for (const src of [`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=140&h=140&fit=cover&output=jpg&q=80`, url]) {
+      const r = await new Promise(ok => {
+        const im = new Image(); im.crossOrigin = 'anonymous';
+        const tm = setTimeout(() => { im.src = ''; ok(null); }, 3500);
+        im.onload = () => { clearTimeout(tm); try { const cv = document.createElement('canvas'); cv.width = cv.height = 140; cv.getContext('2d').drawImage(im, 0, 0, 140, 140); ok(cv.toDataURL('image/jpeg', 0.8)); } catch { ok(null); } };
+        im.onerror = () => { clearTimeout(tm); ok(null); };
+        im.src = src;
+      });
+      if (r && r.startsWith('data:')) { imgCache.set(url, r); return r; }
+    }
+    return '';
+  }
+
+  async function loadDB() {
+    try {
+      const res = await fetch('https://dp4p6x0xfi5o9.cloudfront.net/ongeki/data.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('fetch failed');
+      const data = await res.json();
+      const list = Array.isArray(data?.songs) ? data.songs : Array.isArray(data) ? data : [];
+      const verDefs = Array.isArray(data?.versions) ? data.versions.map(v => typeof v === 'string' ? v : (v.version || v.name || '')).filter(Boolean) : [];
+      const latestVer = norm(verDefs.at(-1) || '');
+      const m = new Map();
+      list.forEach(s => {
+        const t = s.title || s.name; if (!t) return;
+        const ch = {};
+        (s.sheets || []).forEach(sh => {
+          const d = DMAP[String(sh.difficulty || sh.diff || '').toLowerCase()];
+          const raw = String(sh.internalLevelValue ?? sh.internalLevel ?? sh.levelValue ?? sh.level ?? '').trim();
+          const v = raw.endsWith('+') ? parseFloat(raw) + 0.5 : parseFloat(raw);
+          if (d && v > 0) ch[d] = v;
+        });
+        const im = s.imageName || s.image || '';
+        const img = im ? (im.startsWith('http') ? im : `https://dp4p6x0xfi5o9.cloudfront.net/ongeki/img/cover/${im}`) : '';
+        const isNew = !!(s.isNew || (latestVer && norm(s.version) === latestVer));
+        m.set(norm(t), { t, ch, isNew, img });
+      });
+      dbMap = m; db = [...m.values()];
+      $('dbB').textContent = `DB適用済 (${db.length}曲)`; $('dbB').classList.add('ok');
+      render();
+    } catch {
+      $('dbB').textContent = 'DB読込失敗（手動入力可）'; $('dbB').classList.add('err');
+    }
+  }
+
+  function render() {
+    save();
+    const all = st.songs.map(s => ({
+      ...s,
+      rt: calc(s.const, s.score, s.lamp, s.fb),
+      psRt: calcPsRate(s.const, s.star)
+    })).sort((a, b) => (b.rt - a.rt) || (b.score - a.score));
+
+    const best = all.filter(s => !s.isNew).slice(0, 50);
+    const news = all.filter(s => s.isNew).slice(0, 10);
+    const psList = [...all].filter(s => s.psRt > 0).sort((a, b) => (b.psRt - a.psRt) || (b.const - a.const)).slice(0, 50);
+
+    lastAll = all; lastBest = best; lastNews = news; lastPs = psList;
+
+    const bS = best.reduce((a, b) => a + b.rt, 0);
+    const nS = news.reduce((a, b) => a + b.rt, 0);
+    const pS = psList.reduce((a, b) => a + b.psRt, 0);
+    const tot = (bS + nS + pS) / 50;
+
+    $('vTot').textContent = tot.toFixed(3);
+    $('vB').textContent = (best.length ? bS / 50 : 0).toFixed(3);
+    $('vN').textContent = (news.length ? nS / 10 : 0).toFixed(3);
+    $('vPs').textContent = (psList.length ? pS / 50 : 0).toFixed(3);
+
+    const q = norm($('inTblQ').value);
+    const filtered = q ? all.filter(s => norm(s.title).includes(q)) : all;
+    $('rCnt').textContent = all.length;
+    $('rBd').innerHTML = filtered.length ? filtered.map(s => `
+      <tr>
+        <td>${s.isNew ? '<span class="bm" style="background:#e67e22">NEW</span>' : 'BEST'}</td>
+        <td style="font-weight:800">${esc(s.title)}</td>
+        <td><span class="bm bg-${s.diff}">${s.diff}</span></td>
+        <td>${Number(s.const).toFixed(1)}</td>
+        <td>${Number(s.score).toLocaleString()}</td>
+        <td>${s.lamp==='NONE'?'-':s.lamp}${s.fb?' / FB':''}</td>
+        <td style="font-weight:800;color:#e84393">${s.rt.toFixed(3)}</td>
+        <td>☆${s.star||0}</td>
+        <td style="font-weight:800;color:#2563eb">${s.psRt.toFixed(3)}</td>
+        <td style="white-space:nowrap">
+          <button type="button" class="bs" data-ed="${s.id}" style="padding:4px 8px;font-size:.72rem">編集</button>
+          <button type="button" class="bd" data-dl="${s.id}" style="padding:4px 8px;font-size:.72rem">削除</button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="10" style="text-align:center;color:#7a6070;padding:18px">登録された譜面はまだありません。</td></tr>`;
+  }
+
+  async function exportImage(mode) {
+    const isPs = mode === 'ps';
+    const btn = isPs ? $('bPngPs') : $('bPngBest');
+    const origTxt = btn.textContent;
+    btn.disabled = true; btn.textContent = '画像生成中...';
+    try {
+      const targetSongs = isPs ? lastPs : [...lastBest, ...lastNews];
+      const urls = [...new Set(targetSongs.map(s => s.jacket || dbMap.get(norm(s.title))?.img || '').filter(u => u && !u.startsWith('data:') && typeof imgCache.get(u) !== 'string'))];
+      if (urls.length) {
+        let idx = 0;
+        await Promise.all(Array.from({ length: Math.min(8, urls.length) }, async () => { while (idx < urls.length) await toData(urls[idx++]); }));
+      }
+      const loadedImgs = new Map();
+      await Promise.all(targetSongs.map(s => new Promise(ok => {
+        const rawUrl = s.jacket || dbMap.get(norm(s.title))?.img || '';
+        const dataUrl = rawUrl.startsWith('data:') ? rawUrl : imgCache.get(rawUrl);
+        if (!dataUrl || !dataUrl.startsWith('data:') || loadedImgs.has(s.id)) return ok();
+        const im = new Image(); im.onload = () => { loadedImgs.set(s.id, im); ok(); }; im.onerror = () => ok(); im.src = dataUrl;
+      })));
+
+      const rowH = 114, gap = 6, pad = 8;
+      const calcBoxH = len => len ? (pad * 2 + Math.ceil(len / 5) * rowH + (Math.ceil(len / 5) - 1) * gap) : 80;
+      const bBoxH = isPs ? calcBoxH(lastPs.length) : calcBoxH(lastBest.length);
+      const nBoxH = isPs ? 0 : calcBoxH(lastNews.length);
+      const W = 920, H = 20 + 96 + 34 + bBoxH + (isPs ? 0 : 34 + nBoxH) + 38;
+      const sc = 1.5, cv = document.createElement('canvas');
+      cv.width = W * sc; cv.height = H * sc;
+      const ctx = cv.getContext('2d'); ctx.scale(sc, sc);
+
+      const TH = {
+        pink: { bg:'#fce7f3', stripe:'rgba(255,255,255,.45)', bdr:'#f9a8d4', ttl:'#be185d', lbl:'#831843', pBox:'rgba(255,255,255,.72)', pTxt:'#500724', rBox:'rgba(255,255,255,.9)', sec:'#500724', ft:'#831843' },
+        dark: { bg:'#0f172a', stripe:'rgba(232,67,147,.06)', bdr:'#334155', ttl:'#f472b6', lbl:'#cbd5e1', pBox:'rgba(30,41,59,.88)', pTxt:'#f8fafc', rBox:'rgba(15,23,42,.95)', sec:'#f8fafc', ft:'#94a3b8' },
+        blue: { bg:'#e0f2fe', stripe:'rgba(255,255,255,.5)', bdr:'#7dd3fc', ttl:'#0369a1', lbl:'#0c4a6e', pBox:'rgba(255,255,255,.78)', pTxt:'#0c4a6e', rBox:'rgba(255,255,255,.92)', sec:'#0c4a6e', ft:'#0c4a6e' },
+        gold: { bg:'#fef3c7', stripe:'rgba(255,255,255,.55)', bdr:'#fcd34d', ttl:'#b45309', lbl:'#78350f', pBox:'rgba(255,255,255,.78)', pTxt:'#451a03', rBox:'rgba(255,255,255,.92)', sec:'#451a03', ft:'#78350f' }
+      }[$('selTheme').value] || {};
+
+      const rRect = (x,y,w,h,r,fill,stroke,lw=1) => { ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();} };
+
+      ctx.fillStyle = TH.bg; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip(); ctx.strokeStyle = TH.stripe; ctx.lineWidth = 18;
+      for (let x = -H; x < W + H; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = TH.bdr; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+
+      ctx.textBaseline = 'top'; ctx.fillStyle = TH.ttl; ctx.font = '900 24px "M PLUS 1p",sans-serif';
+      ctx.fillText(isPs ? 'オンゲキ プラチナスコア枠（上位50曲）' : 'オンゲキ ベスト枠・新曲枠対象楽曲', 22, 20);
+      ctx.fillStyle = TH.lbl; ctx.font = '800 12px "M PLUS 1p",sans-serif'; ctx.fillText('PLAYER NAME', 22, 55);
+      rRect(22, 74, 390, 40, 6, TH.pBox);
+      ctx.fillStyle = TH.pTxt; ctx.font = '800 18px "M PLUS 1p",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(st.playerName.trim() || '未設定', 217, 94);
+
+      const rx = W - 22 - 470;
+      const d = new Date(), p2 = n => String(n).padStart(2, '0');
+      const tm = `${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = TH.lbl; ctx.font = '800 12px "M PLUS 1p",sans-serif'; ctx.fillText(isPs ? 'PLATINUM RATING' : 'RATING', rx, 20);
+      ctx.textAlign = 'right'; ctx.font = '700 13px "Oswald",sans-serif'; ctx.fillText(tm, rx + 470, 20);
+      rRect(rx, 38, 470, 50, 6, TH.rBox);
+
+      const dispVal = isPs ? $('vPs').textContent : $('vTot').textContent;
+      const numVal = parseFloat(dispVal) || 0;
+      ctx.font = '700 36px "Oswald",sans-serif'; ctx.textBaseline = 'middle';
+      if (!isPs && numVal >= 19.0) {
+        const chars = dispVal.split(''), tw = ctx.measureText(dispVal).width;
+        let cx = rx + 235 - tw / 2; ctx.textAlign = 'left';
+        chars.forEach((ch, i) => { ctx.fillStyle = RBW[i % RBW.length]; ctx.fillText(ch, cx, 64); cx += ctx.measureText(ch).width; });
+      } else {
+        ctx.textAlign = 'center'; ctx.fillStyle = TH.ttl; ctx.fillText(dispVal, rx + 235, 64);
+      }
+
+      rRect(rx, 92, 470, 22, 5, TH.pBox);
+      ctx.textAlign = 'center'; ctx.fillStyle = TH.pTxt; ctx.font = '800 11.5px "M PLUS 1p",sans-serif';
+      ctx.fillText(`BEST ${$('vB').textContent}   NEW ${$('vN').textContent}   PS ${$('vPs').textContent}`, rx + 235, 103);
+
+      const drawSection = (title, list, startY, boxH, emptyMsg) => {
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = TH.sec; ctx.font = '900 18px "M PLUS 1p",sans-serif';
+        ctx.fillText(title, 22, startY);
+        const gy = startY + 28;
+        rRect(22, gy, W - 44, boxH, 4, '#6e6a6d');
+        if (!list.length) {
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f2eef0'; ctx.font = '700 13px "M PLUS 1p",sans-serif';
+          ctx.fillText(emptyMsg, W / 2, gy + boxH / 2); return;
+        }
+        const innerW = W - 44 - pad * 2, tileW = (innerW - gap * 4) / 5;
+        list.forEach((s, idx) => {
+          const col = idx % 5, row = (idx / 5) | 0;
+          const tx = 22 + pad + col * (tileW + gap), ty = gy + pad + row * (rowH + gap);
+          rRect(tx, ty, tileW, rowH, 4, '#8b8689', '#5a5659', 1);
+          const sx = tx + 31;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff'; ctx.font = '700 14px "Oswald",sans-serif';
+          ctx.fillText(`#${idx + 1}`, sx, ty + 5);
+          ctx.fillStyle = '#eee'; ctx.font = '800 8.5px "M PLUS 1p",sans-serif'; ctx.fillText('CONST', sx, ty + 28);
+          ctx.fillStyle = '#fff'; ctx.font = '700 13.5px "Oswald",sans-serif'; ctx.fillText(Number(s.const).toFixed(1), sx, ty + 38);
+          ctx.fillStyle = '#eee'; ctx.font = '800 8.5px "M PLUS 1p",sans-serif'; ctx.fillText(isPs ? 'PS' : 'RATE', sx, ty + 62);
+          ctx.fillStyle = isPs ? '#93c5fd' : '#ffeaa7'; ctx.font = '700 13.5px "Oswald",sans-serif';
+          ctx.fillText((isPs ? s.psRt : s.rt).toFixed(3), sx, ty + 72);
+
+          const jx = tx + 61, jy = ty + 4, jw = tileW - 66, jh = 86;
+          rRect(jx, jy, jw, jh, 3, '#2b2e2c');
+          const im = loadedImgs.get(s.id);
+          ctx.save(); ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(jx,jy,jw,jh,3); else ctx.rect(jx,jy,jw,jh); ctx.clip();
+          if (im) ctx.drawImage(im, jx, jy, jw, jh);
+          else { ctx.fillStyle = DBG[s.diff] || '#334155'; ctx.fillRect(jx, jy, jw, jh); ctx.fillStyle = '#fff'; ctx.font = '800 10px "M PLUS 1p",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.title.slice(0, 10), jx + jw / 2, jy + jh / 2 - 6); }
+
+          ctx.fillStyle = 'rgba(10,12,11,0.9)'; ctx.fillRect(jx, jy + jh - 16, jw, 16);
+          ctx.textBaseline = 'middle';
+          if (isPs) {
+            ctx.textAlign = 'center'; ctx.fillStyle = '#fde047'; ctx.font = '900 10.5px "M PLUS 1p",sans-serif';
+            ctx.fillText('★'.repeat(s.star || 0) + '☆'.repeat(5 - (s.star || 0)), jx + jw / 2, jy + jh - 8);
+          } else {
+            const rk = rank(s.score);
+            ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '700 11px "Oswald",sans-serif'; ctx.fillText(Number(s.score).toLocaleString(), jx + 4, jy + jh - 8);
+            ctx.textAlign = 'right'; ctx.fillStyle = rk.c; ctx.font = '700 10px "Oswald",sans-serif'; ctx.fillText(rk.l, jx + jw - 4, jy + jh - 8);
+            let badge = s.lamp !== 'NONE' ? s.lamp : '';
+            if (s.fb) badge = badge ? `${badge}/FB` : 'FB';
+            if (badge) {
+              const bw = Math.max(24, badge.length * 6.5 + 8);
+              rRect(jx + jw - bw - 2, jy + jh - 31, bw, 13, 2, 'rgba(15,18,16,0.92)', '#ffd32a', 1);
+              ctx.textAlign = 'center'; ctx.fillStyle = '#ffd32a'; ctx.font = '900 8px "M PLUS 1p",sans-serif';
+              ctx.fillText(badge, jx + jw - bw / 2 - 2, jy + jh - 24.5);
+            }
+          }
+          ctx.restore();
+
+          ctx.save(); ctx.translate(jx + jw - 10.5, jy + 10.5); ctx.rotate(Math.PI / 4);
+          rRect(-7.5, -7.5, 15, 15, 3, DBG[s.diff], '#fff', 1.5);
+          ctx.rotate(-Math.PI / 4); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.font = '900 8px "M PLUS 1p",sans-serif';
+          ctx.fillText(s.diff[0], 0, 0.5); ctx.restore();
+
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff'; ctx.font = '800 11px "M PLUS 1p",sans-serif';
+          let dispT = s.title; while (dispT.length > 1 && ctx.measureText(dispT).width > tileW - 8) dispT = dispT.slice(0, -1); if (dispT !== s.title) dispT += '…';
+          ctx.fillText(dispT, tx + tileW / 2, ty + 94);
+        });
+      };
+
+      const y1 = 128;
+      if (isPs) {
+        drawSection('PLATINUM SCORE枠（上位50曲）', lastPs, y1, bBoxH, 'プラチナスコア（☆1以上）が登録された譜面がありません。');
+      } else {
+        drawSection('BEST枠（上位50曲）', lastBest, y1, bBoxH, '対象曲がありません。');
+        drawSection('NEW枠（上位10曲）', lastNews, y1 + 28 + bBoxH + 10, nBoxH, '新曲枠の対象曲がありません。');
+      }
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = TH.ft; ctx.font = '700 10.5px "M PLUS 1p",sans-serif';
+      ctx.fillText('※掲載されている楽曲ジャケット画像等の著作権は各権利者に帰属します。本ツールは非公式のファン制作物です。', W / 2, H - 24);
+
+      $('iPrv').src = cv.toDataURL('image/jpeg', 0.92);
+      $('mod').style.display = 'block';
+      cv.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.download = `ongeki_${isPs ? 'ps' : 'best'}_${Date.now()}.jpg`;
+        a.href = url; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }, 'image/jpeg', 0.92);
+    } catch (e) {
+      alert('画像生成に失敗しました: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = origTxt;
+    }
+  }
+
+  $('inT').oninput = () => {
+    const q = norm($('inT').value), el = $('ac');
+    if (!q || !db.length) return (el.style.display = 'none');
+    const m = db.filter(s => norm(s.t).includes(q)).slice(0, 25);
+    if (!m.length) return (el.style.display = 'none');
+    el._m = m;
+    el.innerHTML = m.map((s, i) => {
+      const cs = DIFFS.filter(d => s.ch[d] !== undefined).map(d => `<span class="ac-c" data-pd="${d}" style="background:${DBG[d]}">${d.slice(0,3)} ${s.ch[d].toFixed(1)}</span>`).join('');
+      const th = s.img ? `<img class="ac-th" src="${s.img}" onerror="this.style.visibility='hidden'"/>` : `<div class="ac-th"></div>`;
+      return `<div class="ac-i" data-i="${i}">${th}<div style="min-width:0;flex:1"><div class="ac-tt">${s.isNew?'<span class="b-new">NEW</span>':''}<span>${esc(s.t)}</span></div><div>${cs}</div></div></div>`;
+    }).join('');
+    el.style.display = 'block';
+  };
+  $('ac').onclick = e => {
+    const it = e.target.closest('[data-i]'); if (!it || !$('ac')._m) return;
+    const s = $('ac')._m[+it.dataset.i], pd = e.target.closest('[data-pd]')?.dataset.pd;
+    sel = s; $('inT').value = s.t; $('ac').style.display = 'none';
+    const td = (pd && s.ch[pd] !== undefined) ? pd : ['MASTER','LUNATIC','EXPERT','ADVANCED','BASIC'].find(d => s.ch[d] !== undefined);
+    if (td) { setD(td); $('inC').value = s.ch[td].toFixed(1); }
+    $('inN').checked = !!s.isNew; jkt = s.img || ''; setTh(jkt); live();
+  };
+  document.onclick = e => { if (!e.target.closest('#inT') && !e.target.closest('#ac')) $('ac').style.display = 'none'; };
+
+  $('dGrp').onclick = e => e.target.dataset.d && setD(e.target.dataset.d);
+  $('lGrp').onclick = e => e.target.dataset.l && setL(e.target.dataset.l);
+  $('stGrp').onclick = e => e.target.dataset.st !== undefined && setSt(e.target.dataset.st);
+  document.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { $('inS').value = Math.max(0, Math.min(1010000, (+$('inS').value || 0) + +b.dataset.sd)); live(); });
+  document.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { const v = +b.dataset.ss; $('inS').value = v; if (v === 1010000) setL('ABP'); live(); });
+  document.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { $('inC').value = Math.max(1, Math.min(16, Math.round(((+$('inC').value || 1) + +b.dataset.cd) * 10) / 10)).toFixed(1); live(); });
+  $('inC').oninput = $('inS').oninput = $('inFb').onchange = live;
+
+  $('inJ').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      const im = new Image();
+      im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 140; const m = Math.min(im.width, im.height); cv.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 140, 140); jkt = cv.toDataURL('image/jpeg', 0.8); setTh(jkt); };
+      im.src = ev.target.result;
+    };
+    r.readAsDataURL(f);
+  };
+  $('bClrJ').onclick = () => { $('inJ').value = ''; jkt = ''; setTh(''); };
+  $('bRst').onclick = rst;
+
+  $('bSav').onclick = () => {
+    const title = $('inT').value.trim(); if (!title) return alert('楽曲名を入力してください。');
+    const cVal = Math.max(1, Math.min(16, Math.round((+$('inC').value || 1) * 10) / 10));
+    const sVal = Math.max(0, Math.min(1010000, parseInt($('inS').value, 10) || 0));
+    const dup = st.songs.find(s => s.id !== edId && norm(s.title) === norm(title) && s.diff === diff);
+    let targetId = edId;
+    if (dup) {
+      if (!confirm(`「${dup.title}」(${diff}) は既に登録済みです。上書き更新しますか？`)) return;
+      targetId = dup.id;
+    }
+    pushH();
+    const obj = { id: targetId || 's_' + Date.now() + Math.random().toString(36).slice(2, 5), title: dup ? dup.title : title, diff, const: cVal, score: sVal, lamp, fb: $('inFb').checked, star, isNew: $('inN').checked, jacket: jkt };
+    st.songs = targetId ? st.songs.filter(s => s.id !== edId || s.id === targetId).map(s => s.id === targetId ? obj : s) : [...st.songs, obj];
+    rst(); render();
+  };
+
+  $('rBd').onclick = e => {
+    const { ed, dl } = e.target.dataset;
+    if (ed) startEdit(st.songs.find(s => s.id === ed));
+    else if (dl) { pushH(); st.songs = st.songs.filter(s => s.id !== dl); if (edId === dl) rst(); render(); }
+  };
+  $('inTblQ').oninput = render;
+  $('bN2B').onclick = () => { if (!st.songs.some(s => s.isNew)) return alert('新曲枠の曲はありません。'); if (confirm('新曲枠の曲をすべてBEST枠へ移行しますか？')) { pushH(); st.songs = st.songs.map(s => ({ ...s, isNew: false })); render(); } };
+  $('bClr').onclick = () => { if (st.songs.length && confirm('すべて削除しますか？')) { pushH(); st.songs = []; rst(); render(); } };
+  $('uTop').onclick = () => { if (!hist.length) return; st = JSON.parse(hist.pop()); $('inP').value = st.playerName || ''; $('selTheme').value = st.theme || 'pink'; rst(); render(); $('uTop').disabled = !hist.length; };
+  $('inP').oninput = e => { st.playerName = e.target.value; save(); };
+  $('selTheme').onchange = e => { st.theme = e.target.value; save(); };
+  $('bPngBest').onclick = () => exportImage('best');
+  $('bPngPs').onclick = () => exportImage('ps');
+  $('bClsM').onclick = () => $('mod').style.display = 'none';
+  $('bExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })); a.download = 'ongeki_rating.json'; a.click(); };
+  $('bImp').onclick = () => $('jFile').click();
+  $('jFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (Array.isArray(p.songs)) { pushH(); st = { playerName: p.playerName || '', theme: p.theme || 'pink', songs: p.songs }; $('inP').value = st.playerName; $('selTheme').value = st.theme; render(); alert('読み込みました！'); } } catch { alert('JSON読込失敗'); } };
+    r.readAsText(f); e.target.value = '';
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.songs)) st = { playerName: saved.playerName || '', theme: saved.theme || 'pink', songs: saved.songs };
+  } catch {}
+  $('inP').value = st.playerName; $('selTheme').value = st.theme;
+  live(); render(); loadDB();
+});
+</script>
+</body>
+</html>
