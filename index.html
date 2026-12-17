@@ -35,8 +35,9 @@ body{font:700 1rem/1.5 'M PLUS 1p',sans-serif;background:var(--bg);color:var(--t
 .col{display:flex;flex-direction:column;gap:12px}
 .fg{display:flex;flex-direction:column;gap:6px;position:relative}
 .lbl{font-size:.82rem;color:#4a3340}
-input[type="text"],input[type="number"],select{width:100%;padding:9px 12px;border:1px solid #d4c3cd;border-radius:8px;font:700 .95rem inherit;background:#fff}
-input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,67,147,.16)}
+input[type="text"],input[type="number"],select,textarea{width:100%;padding:9px 12px;border:1px solid #d4c3cd;border-radius:8px;font:700 .95rem inherit;background:#fff}
+textarea{font-family:monospace;font-size:.8rem;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,67,147,.16)}
 .ac{position:absolute;top:100%;left:0;right:0;z-index:999;background:#fff;border:1.5px solid var(--accent);border-radius:8px;margin-top:4px;max-height:260px;overflow-y:auto;box-shadow:0 8px 20px rgba(0,0,0,.16);display:none}
 .ac-i{padding:8px 10px;border-bottom:1px solid #f2e8ee;cursor:pointer;display:flex;align-items:center;gap:10px}
 .ac-i:hover{background:#fdf0f6}
@@ -82,6 +83,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .tbl th{text-align:left;padding:8px 10px;background:#f7edf3;color:#3d2834;font-weight:800;border-bottom:2px solid #e5d2dd}
 .tbl td{padding:7px 10px;border-bottom:1px solid #f0e4eb}
 .bg-BASIC{background:var(--bas)}.bg-ADVANCED{background:var(--adv)}.bg-EXPERT{background:var(--exp)}.bg-MASTER{background:var(--mas)}.bg-LUNATIC{background:var(--lun)}
+.net-box{background:#fdf2f8;border:1.5px dashed #e84393;border-radius:10px;padding:12px}
 </style>
 </head>
 <body>
@@ -102,6 +104,19 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 </header>
 
 <main class="wrap">
+  <section class="pnl">
+    <div class="pnl-t"><span>オンゲキ-NET連携（ブックマークレット取り込み）</span></div>
+    <div class="net-box col">
+      <div style="font-size:.82rem;color:#500724">オンゲキ-NETからブックマークレットでコピーしたJSONを貼り付けると、テクニカルスコアとプラチナスコア（☆）を自動でマージして取り込みます（既存曲は上書き更新、楽曲DBの定数・新曲枠・ジャケットも自動補完します）。</div>
+      <textarea id="inNetJson" rows="3" placeholder='[{"title":"不可逆的運命ディストピア","diff":"EXPERT","score":992313,"lamp":"NONE","fb":false,"star":0}]'></textarea>
+      <div class="btns">
+        <button type="button" class="bp" id="bNetImp" style="width:auto;padding:9px 20px;font-size:.86rem">JSONを一括取り込み</button>
+        <button type="button" class="bs" id="bNetClr">入力をクリア</button>
+        <span id="netMsg" style="font-size:.8rem;color:#be185d"></span>
+      </div>
+    </div>
+  </section>
+
   <section class="pnl">
     <div class="pnl-t">
       <span id="fTtl">譜面を登録・更新</span>
@@ -241,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let db = [], dbMap = new Map(), sel = null, edId = null;
   let diff = 'MASTER', lamp = 'NONE', star = 0, jkt = '', hist = [];
-  let lastAll = [], lastBest = [], lastNews = [], lastPs = [];
+  let lastBest = [], lastNews = [], lastPs = [];
   let st = { playerName: '', theme: 'pink', songs: [] };
   const imgCache = new Map();
 
@@ -369,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const news = all.filter(s => s.isNew).slice(0, 10);
     const psList = [...all].filter(s => s.psRt > 0).sort((a, b) => (b.psRt - a.psRt) || (b.const - a.const)).slice(0, 50);
 
-    lastAll = all; lastBest = best; lastNews = news; lastPs = psList;
+    lastBest = best; lastNews = news; lastPs = psList;
 
     const bS = best.reduce((a, b) => a + b.rt, 0);
     const nS = news.reduce((a, b) => a + b.rt, 0);
@@ -562,6 +577,58 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = false; btn.textContent = origTxt;
     }
   }
+
+  // オンゲキ-NET JSON一括取り込み
+  $('bNetImp').onclick = () => {
+    const raw = $('inNetJson').value.trim();
+    if (!raw) return ($('netMsg').textContent = 'JSONを貼り付けてください。');
+    let arr;
+    try { arr = JSON.parse(raw); } catch { return ($('netMsg').textContent = 'JSONの形式が正しくありません。'); }
+    if (!Array.isArray(arr) || !arr.length) return ($('netMsg').textContent = '取り込むデータが見つかりませんでした。');
+
+    pushH();
+    let added = 0, updated = 0;
+    arr.forEach(item => {
+      const title = String(item.title || '').trim();
+      const d = DMAP[String(item.diff || 'MASTER').toLowerCase()] || 'MASTER';
+      if (!title) return;
+      const dbInfo = dbMap.get(norm(title));
+      const existingIdx = st.songs.findIndex(s => norm(s.title) === norm(title) && s.diff === d);
+
+      if (existingIdx >= 0) {
+        const cur = st.songs[existingIdx];
+        st.songs[existingIdx] = {
+          ...cur,
+          const: (cur.const > 0 ? cur.const : (dbInfo?.ch[d] || 14.0)),
+          score: typeof item.score === 'number' && item.score > 0 ? Math.max(cur.score || 0, item.score) : cur.score,
+          lamp: item.lamp && item.lamp !== 'NONE' ? item.lamp : cur.lamp,
+          fb: item.fb ? true : cur.fb,
+          star: typeof item.star === 'number' && item.star > 0 ? Math.max(cur.star || 0, item.star) : cur.star,
+          isNew: dbInfo ? !!dbInfo.isNew : cur.isNew,
+          jacket: cur.jacket || dbInfo?.img || ''
+        };
+        updated++;
+      } else {
+        st.songs.push({
+          id: 's_' + Date.now() + Math.random().toString(36).slice(2, 6),
+          title: dbInfo?.t || title,
+          diff: d,
+          const: dbInfo?.ch[d] || 14.0,
+          score: typeof item.score === 'number' ? item.score : 0,
+          lamp: item.lamp || 'NONE',
+          fb: !!item.fb,
+          star: typeof item.star === 'number' ? item.star : 0,
+          isNew: !!dbInfo?.isNew,
+          jacket: dbInfo?.img || ''
+        });
+        added++;
+      }
+    });
+    render();
+    $('netMsg').textContent = `取り込み完了！ 新規 ${added}件 / 更新 ${updated}件`;
+    $('inNetJson').value = '';
+  };
+  $('bNetClr').onclick = () => { $('inNetJson').value = ''; $('netMsg').textContent = ''; };
 
   $('inT').oninput = () => {
     const q = norm($('inT').value), el = $('ac');
